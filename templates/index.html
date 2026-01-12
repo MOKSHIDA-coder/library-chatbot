@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Library AI Chatbot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6fb;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+    }
+
+    .chat {
+      flex: 1;
+      background: #fff;
+      border-radius: 10px;
+      padding: 15px;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .bot {
+      background: #ffffff;
+      align-self: flex-start;
+      border: 1px solid #e5e7eb;
+    }
+
+    .user {
+      background: #e0ecff;
+      align-self: flex-end;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .book-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <h1>📚 Library AI Chatbot</h1>
+
+    <div class="chat" id="chat">
+      <div class="msg bot">
+        Hi 👋 <br><br>
+        You can ask me:
+        <ul>
+          <li><b>Book names</b> (Wings of Fire)</li>
+          <li><b>Availability</b> (Is Wings of Fire available?)</li>
+          <li><b>General questions</b> (Who is Abdul Kalam?)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input id="input" placeholder="Ask something..." />
+      <button onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+
+    function addMessage(text, who) {
+      const div = document.createElement("div");
+      div.className = "msg " + who;
+      div.innerHTML = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function send() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+
+      const thinking = document.createElement("div");
+      thinking.className = "msg bot";
+      thinking.innerHTML = "Thinking...";
+      chat.appendChild(thinking);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+        thinking.remove();
+
+        // Book availability response
+        if (data.type === "book") {
+          addMessage(`
+            <div class="book-box">
+              <b>${data.title}</b><br>
+              Author: ${data.author}<br>
+              Total copies: ${data.total}<br>
+              Issued: ${data.issued}<br>
+              <b>Available: ${data.available}</b>
+            </div>
+          `, "bot");
+        } 
+        // AI response
+        else {
+          addMessage(data.reply, "bot");
+        }
+
+      } catch (err) {
+        thinking.remove();
+        addMessage("❌ Error connecting to server", "bot");
+      }
+    }
+
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") send();
+    });
+  </script>
+</body>
+</html>
+
